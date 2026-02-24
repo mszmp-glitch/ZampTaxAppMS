@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Tax & VAT Taxability Guide</title>
+<style>
+  :root {
+    --bg: #080d18; --surface: #0e1525; --surface2: #131d30;
+    --border: #1e2d47; --border-bright: #2a3f60;
+    --accent: #3b82f6; --accent2: #60a5fa; --accent-glow: rgba(59,130,246,0.15);
+    --text: #e2e8f0; --muted: #64748b; --muted2: #94a3b8;
+    --green: #10b981; --green-dim: rgba(16,185,129,0.12);
+    --red: #f87171; --red-dim: rgba(248,113,113,0.12);
+    --orange: #fb923c; --orange-dim: rgba(251,146,60,0.12);
+    --purple: #a78bfa; --purple-dim: rgba(167,139,250,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter','Segoe UI',system-ui,sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* HEADER */
+  header { position: relative; overflow: hidden; background: linear-gradient(135deg,#0a1628 0%,#0e1f3d 50%,#0a1628 100%); border-bottom: 1px solid var(--border); padding: 3rem 2rem 2.5rem; text-align: center; }
+  header::before { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 70% 80% at 50% -20%, rgba(59,130,246,0.18) 0%, transparent 70%); pointer-events:none; }
+  .header-inner { position:relative; z-index:1; max-width:680px; margin:0 auto; }
+  .header-badge { display:inline-flex; align-items:center; gap:.4rem; background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:99px; padding:.3rem .9rem; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--accent2); margin-bottom:1rem; }
+  header h1 { font-size:clamp(1.6rem,4vw,2.4rem); font-weight:800; background:linear-gradient(135deg,#e2e8f0 30%,#93c5fd 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1.2; margin-bottom:.6rem; }
+  header p { color:var(--muted2); font-size:.92rem; line-height:1.6; max-width:520px; margin:0 auto; }
+
+  /* LAYOUT */
+  .container { max-width:920px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+
+  /* CARD */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.75rem; margin-bottom:1.5rem; box-shadow:0 4px 24px rgba(0,0,0,0.4); }
+  .card-title { display:flex; align-items:center; gap:.6rem; font-size:.8rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted2); margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+  .card-title .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+
+  /* FORM */
+  .field { margin-bottom:1.25rem; }
+  label { display:block; font-size:.78rem; font-weight:600; color:var(--muted2); margin-bottom:.5rem; letter-spacing:.04em; text-transform:uppercase; }
+  label .opt { color:var(--muted); font-size:.72rem; text-transform:none; letter-spacing:0; font-weight:400; margin-left:.35rem; }
+  select, input[type=number] { width:100%; padding:.65rem .9rem; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:.9rem; outline:none; transition:border-color .2s,box-shadow .2s; appearance:none; -webkit-appearance:none; cursor:pointer; }
+  .select-wrap { position:relative; }
+  .select-wrap::after { content:'▾'; position:absolute; right:.9rem; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; font-size:.8rem; }
+  select:focus, input[type=number]:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+  select:hover, input[type=number]:hover { border-color:var(--border-bright); }
+  input[type=number]::placeholder { color:var(--muted); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  @media(max-width:600px){ .grid2{ grid-template-columns:1fr; } }
+  .divider { height:1px; background:var(--border); margin:1.25rem 0; }
+
+  /* ── CATEGORY SELECTOR ── */
+  .cat-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:.6rem; }
+  .cat-btn {
+    display:flex; align-items:center; gap:.65rem;
+    padding:.7rem .85rem; background:var(--surface2);
+    border:1px solid var(--border); border-radius:10px;
+    cursor:pointer; transition:all .15s; text-align:left;
+  }
+  .cat-btn:hover { border-color:var(--border-bright); background:rgba(30,45,71,0.6); }
+  .cat-btn.active { border-color:var(--accent); background:var(--accent-glow); box-shadow:0 0 0 1px var(--accent); }
+  .cat-icon { font-size:1.3rem; flex-shrink:0; }
+  .cat-text { display:flex; flex-direction:column; gap:.15rem; }
+  .cat-label { font-size:.83rem; font-weight:700; color:var(--text); line-height:1.2; }
+  .cat-count { font-size:.68rem; color:var(--muted); }
+  .cat-btn.active .cat-label { color:var(--accent2); }
+  .cat-btn.active .cat-count { color:var(--accent2); opacity:.7; }
+
+  /* ── SUBCATEGORY PANEL ── */
+  .subcat-panel { display:none; margin-top:.9rem; animation:fadeIn .2s ease; }
+  .subcat-panel.visible { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+
+  .subcat-header {
+    display:flex; align-items:center; gap:.5rem;
+    font-size:.72rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--accent2); margin-bottom:.6rem; padding-bottom:.5rem;
+    border-bottom:1px solid rgba(59,130,246,0.15);
+  }
+  .subcat-header .arrow { opacity:.5; }
+
+  .subcat-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(148px,1fr)); gap:.45rem; }
+  .sub-btn {
+    display:flex; flex-direction:column; gap:.2rem;
+    padding:.6rem .75rem; background:var(--bg);
+    border:1px solid var(--border); border-radius:9px;
+    cursor:pointer; transition:all .15s; text-align:left;
+  }
+  .sub-btn:hover { border-color:var(--border-bright); background:var(--surface2); }
+  .sub-btn.active { border-color:var(--accent); background:var(--accent-glow); box-shadow:0 0 0 1px var(--accent); }
+  .sub-icon { font-size:1rem; }
+  .sub-label { font-size:.78rem; font-weight:600; color:var(--muted2); line-height:1.3; }
+  .sub-desc { font-size:.67rem; color:var(--muted); line-height:1.4; }
+  .sub-btn.active .sub-label { color:var(--accent2); }
+  .sub-btn.active .sub-desc { color:var(--accent2); opacity:.65; }
+
+  /* TABS */
+  .tab-bar { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:.75rem; }
+  .tab { padding:.4rem .9rem; border-radius:8px; font-size:.78rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--surface2); color:var(--muted2); transition:all .15s; user-select:none; }
+  .tab:hover { border-color:var(--border-bright); color:var(--text); }
+  .tab.active { background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 2px 10px rgba(59,130,246,0.35); }
+  .region-panel { display:none; }
+  .region-panel.active { display:block; }
+
+  /* BUTTON */
+  .btn-analyze { width:100%; margin-top:1.5rem; padding:.9rem; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border:none; border-radius:12px; font-size:1rem; font-weight:700; cursor:pointer; transition:all .2s; letter-spacing:.02em; box-shadow:0 4px 20px rgba(37,99,235,0.35); display:flex; align-items:center; justify-content:center; gap:.5rem; }
+  .btn-analyze:hover { background:linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 6px 28px rgba(59,130,246,0.45); transform:translateY(-1px); }
+  .btn-analyze:active { transform:translateY(0); }
+
+  /* RESULT */
+  #result { display:none; animation:fadeUp .3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .result-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; margin-bottom:1.25rem; }
+  .badge { padding:.35rem 1rem; border-radius:99px; font-size:.75rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  .badge.taxable { background:var(--red-dim); color:var(--red); border:1px solid rgba(248,113,113,0.3); }
+  .badge.exempt { background:var(--green-dim); color:var(--green); border:1px solid rgba(16,185,129,0.3); }
+  .badge.partial { background:var(--orange-dim); color:var(--orange); border:1px solid rgba(251,146,60,0.3); }
+  .badge.varies { background:var(--purple-dim); color:var(--purple); border:1px solid rgba(167,139,250,0.3); }
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:.75rem; margin-bottom:1.25rem; }
+  .stat { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:1rem .9rem; text-align:center; position:relative; overflow:hidden; }
+  .stat::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .stat .val { font-size:1.2rem; font-weight:800; color:var(--accent2); margin-bottom:.2rem; }
+  .stat .lbl { font-size:.68rem; font-weight:600; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
+  .rule-list { display:flex; flex-direction:column; gap:.6rem; }
+  .rule { display:flex; gap:.9rem; align-items:flex-start; padding:.9rem 1rem; background:var(--surface2); border:1px solid var(--border); border-radius:10px; transition:border-color .15s; }
+  .rule:hover { border-color:var(--border-bright); }
+  .rule .icon { font-size:1.1rem; flex-shrink:0; margin-top:.05rem; }
+  .rule .text strong { display:block; color:#cbd5e1; font-size:.83rem; font-weight:700; margin-bottom:.25rem; }
+  .rule .text span { color:var(--muted2); font-size:.82rem; line-height:1.6; }
+  .rule:first-child { border-color:rgba(59,130,246,0.25); background:rgba(59,130,246,0.04); }
+  .sources { margin-top:1rem; padding:.65rem .9rem; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-size:.75rem; color:var(--muted); line-height:1.5; }
+
+  /* SELECTION BREADCRUMB */
+  .selection-crumb {
+    display:none; align-items:center; gap:.4rem;
+    padding:.5rem .8rem; background:rgba(59,130,246,0.07);
+    border:1px solid rgba(59,130,246,0.2); border-radius:8px;
+    font-size:.75rem; color:var(--accent2); margin-top:.75rem;
+  }
+  .selection-crumb.visible { display:flex; }
+  .crumb-sep { color:var(--muted); }
+  .crumb-reset { margin-left:auto; cursor:pointer; color:var(--muted); transition:color .15s; font-size:.72rem; }
+  .crumb-reset:hover { color:var(--red); }
+
+  footer { text-align:center; padding:2rem 1rem; color:var(--muted); font-size:.75rem; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-badge"><span>🌐</span> Global Tax Reference</div>
+    <h1>Sales Tax &amp; VAT Taxability Guide</h1>
+    <p>Instant tax obligation analysis for digital services, clothing, food &amp; beverage, and tangible goods — across all 50 US states and 40+ countries.</p>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> Product / Service Details</div>
+
+    <!-- STEP 1: Category -->
+    <div class="field">
+      <label>Step 1 — Select a Category</label>
+      <div class="cat-grid" id="catGrid">
+        <button class="cat-btn" data-cat="digital_services" onclick="selectCat(this)">
+          <span class="cat-icon">💻</span>
+          <span class="cat-text"><span class="cat-label">Digital Services</span><span class="cat-count">10 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="software" onclick="selectCat(this)">
+          <span class="cat-icon">⚙️</span>
+          <span class="cat-text"><span class="cat-label">Software &amp; Cloud</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="media" onclick="selectCat(this)">
+          <span class="cat-icon">🎬</span>
+          <span class="cat-text"><span class="cat-label">Media &amp; Content</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="food" onclick="selectCat(this)">
+          <span class="cat-icon">🍽️</span>
+          <span class="cat-text"><span class="cat-label">Food &amp; Beverage</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="apparel" onclick="selectCat(this)">
+          <span class="cat-icon">👗</span>
+          <span class="cat-text"><span class="cat-label">Apparel &amp; Footwear</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="physical" onclick="selectCat(this)">
+          <span class="cat-icon">📦</span>
+          <span class="cat-text"><span class="cat-label">Physical Goods (TPP)</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="professional" onclick="selectCat(this)">
+          <span class="cat-icon">💼</span>
+          <span class="cat-text"><span class="cat-label">Professional Services</span><span class="cat-count">4 subcategories</span></span>
+        </button>
+        <button class="cat-btn" data-cat="marketplace" onclick="selectCat(this)">
+          <span class="cat-icon">🛍️</span>
+          <span class="cat-text"><span class="cat-label">Marketplace &amp; Platform</span><span class="cat-count">3 subcategories</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Subcategory (revealed after cat selection) -->
+    <div class="subcat-panel" id="subcatPanel">
+      <div class="subcat-header">
+        <span id="subcatHeaderIcon"></span>
+        <span id="subcatHeaderLabel"></span>
+        <span class="arrow">›</span>
+        <span style="color:var(--muted2)">Select a subcategory</span>
+      </div>
+      <div class="subcat-grid" id="subcatGrid"></div>
+    </div>
+
+    <!-- Selection breadcrumb -->
+    <div class="selection-crumb" id="selectionCrumb">
+      <span id="crumbCat"></span>
+      <span class="crumb-sep">›</span>
+      <span id="crumbSub"></span>
+      <span class="crumb-reset" onclick="resetSelection()">✕ Reset</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Customer / Revenue -->
+    <div class="grid2">
+      <div class="field">
+        <label>Customer Type</label>
+        <div class="select-wrap">
+          <select id="customerType">
+            <option value="b2c">🧑 Consumer (B2C)</option>
+            <option value="b2b">🏢 Business (B2B)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Annual Revenue from Jurisdiction <span class="opt">(optional)</span></label>
+        <input type="number" id="revenue" placeholder="e.g. 150000" min="0" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Location -->
+    <div class="field">
+      <label>Customer Location</label>
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchRegion('us',this)">🇺🇸 United States</div>
+        <div class="tab" onclick="switchRegion('eu',this)">🇪🇺 European Union</div>
+        <div class="tab" onclick="switchRegion('americas',this)">🌎 Americas</div>
+        <div class="tab" onclick="switchRegion('apac',this)">🌏 Asia-Pacific</div>
+        <div class="tab" onclick="switchRegion('other',this)">🌍 Other</div>
+      </div>
+      <div id="panel-us" class="region-panel active"><div class="select-wrap"><select id="jur-us">
+        <option value="">— Select US State —</option>
+        <option value="us-al">Alabama</option><option value="us-ak">Alaska</option><option value="us-az">Arizona</option><option value="us-ar">Arkansas</option><option value="us-ca">California</option><option value="us-co">Colorado</option><option value="us-ct">Connecticut</option><option value="us-de">Delaware</option><option value="us-fl">Florida</option><option value="us-ga">Georgia</option><option value="us-hi">Hawaii</option><option value="us-id">Idaho</option><option value="us-il">Illinois</option><option value="us-in">Indiana</option><option value="us-ia">Iowa</option><option value="us-ks">Kansas</option><option value="us-ky">Kentucky</option><option value="us-la">Louisiana</option><option value="us-me">Maine</option><option value="us-md">Maryland</option><option value="us-ma">Massachusetts</option><option value="us-mi">Michigan</option><option value="us-mn">Minnesota</option><option value="us-ms">Mississippi</option><option value="us-mo">Missouri</option><option value="us-mt">Montana</option><option value="us-ne">Nebraska</option><option value="us-nv">Nevada</option><option value="us-nh">New Hampshire</option><option value="us-nj">New Jersey</option><option value="us-nm">New Mexico</option><option value="us-ny">New York</option><option value="us-nc">North Carolina</option><option value="us-nd">North Dakota</option><option value="us-oh">Ohio</option><option value="us-ok">Oklahoma</option><option value="us-or">Oregon</option><option value="us-pa">Pennsylvania</option><option value="us-ri">Rhode Island</option><option value="us-sc">South Carolina</option><option value="us-sd">South Dakota</option><option value="us-tn">Tennessee</option><option value="us-tx">Texas</option><option value="us-ut">Utah</option><option value="us-vt">Vermont</option><option value="us-va">Virginia</option><option value="us-wa">Washington</option><option value="us-wv">West Virginia</option><option value="us-wi">Wisconsin</option><option value="us-wy">Wyoming</option><option value="us-dc">Washington D.C.</option>
+      </select></div></div>
+      <div id="panel-eu" class="region-panel"><div class="select-wrap"><select id="jur-eu">
+        <option value="">— Select EU Country —</option>
+        <option value="eu-at">Austria</option><option value="eu-be">Belgium</option><option value="eu-bg">Bulgaria</option><option value="eu-hr">Croatia</option><option value="eu-cy">Cyprus</option><option value="eu-cz">Czech Republic</option><option value="eu-dk">Denmark</option><option value="eu-ee">Estonia</option><option value="eu-fi">Finland</option><option value="eu-fr">France</option><option value="eu-de">Germany</option><option value="eu-gr">Greece</option><option value="eu-hu">Hungary</option><option value="eu-ie">Ireland</option><option value="eu-it">Italy</option><option value="eu-lv">Latvia</option><option value="eu-lt">Lithuania</option><option value="eu-lu">Luxembourg</option><option value="eu-mt">Malta</option><option value="eu-nl">Netherlands</option><option value="eu-pl">Poland</option><option value="eu-pt">Portugal</option><option value="eu-ro">Romania</option><option value="eu-sk">Slovakia</option><option value="eu-si">Slovenia</option><option value="eu-es">Spain</option><option value="eu-se">Sweden</option>
+      </select></div></div>
+      <div id="panel-americas" class="region-panel"><div class="select-wrap"><select id="jur-americas">
+        <option value="">— Select Country —</option>
+        <option value="ca">Canada</option><option value="mx">Mexico</option><option value="br">Brazil</option><option value="ar">Argentina</option><option value="cl">Chile</option><option value="co">Colombia</option><option value="pe">Peru</option>
+      </select></div></div>
+      <div id="panel-apac" class="region-panel"><div class="select-wrap"><select id="jur-apac">
+        <option value="">— Select Country —</option>
+        <option value="au">Australia</option><option value="nz">New Zealand</option><option value="sg">Singapore</option><option value="jp">Japan</option><option value="kr">South Korea</option><option value="in">India</option><option value="cn">China</option><option value="th">Thailand</option><option value="ph">Philippines</option><option value="my">Malaysia</option><option value="id">Indonesia</option>
+      </select></div></div>
+      <div id="panel-other" class="region-panel"><div class="select-wrap"><select id="jur-other">
+        <option value="">— Select Country —</option>
+        <option value="uk">United Kingdom</option><option value="no">Norway</option><option value="ch">Switzerland</option><option value="za">South Africa</option><option value="ng">Nigeria</option><option value="ke">Kenya</option><option value="ae">UAE</option><option value="sa">Saudi Arabia</option><option value="il">Israel</option><option value="tr">Turkey</option><option value="ru">Russia</option>
+      </select></div></div>
+    </div>
+
+    <button class="btn-analyze" onclick="analyze()"><span>Analyze Tax Obligations</span><span>→</span></button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="card" id="result">
+    <div class="result-header">
+      <div class="card-title" style="margin-bottom:0;border:none;padding:0;"><span class="dot"></span> Tax Analysis Result</div>
+      <span class="badge" id="statusBadge"></span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><div class="val" id="rateVal">—</div><div class="lbl">Tax Rate</div></div>
+      <div class="stat"><div class="val" id="regThreshVal">—</div><div class="lbl">Reg. Threshold</div></div>
+      <div class="stat"><div class="val" id="nexusVal">—</div><div class="lbl">Nexus Triggered</div></div>
+      <div class="stat"><div class="val" id="taxNameVal">—</div><div class="lbl">Tax Type</div></div>
+    </div>
+    <div class="rule-list" id="ruleList"></div>
+    <div class="sources" id="sourcesText"></div>
+  </div>
+</div>
+
+<footer>This tool provides general guidance only and does not constitute legal or tax advice. Laws change frequently — always consult a qualified tax professional.</footer>
+
+<script>
+// ── SUBCATEGORY DEFINITIONS ──────────────────────────────────────────────────
+// Each maps to a data key used in the tax database
+const CATEGORIES = {
+  digital_services: {
+    label: "Digital Services", icon: "💻",
+    subs: [
+      { val:"saas",        icon:"☁️",  label:"SaaS",                  desc:"Hosted software subscriptions" },
+      { val:"cloud",       icon:"🖥️",  label:"Cloud / IaaS / PaaS",   desc:"Infrastructure & platform cloud" },
+      { val:"advertising", icon:"📢",  label:"Digital Advertising",   desc:"Display, search & programmatic ads" },
+      { val:"data",        icon:"🔌",  label:"Data Services / APIs",   desc:"Data feeds, enrichment, APIs" },
+      { val:"education",   icon:"🎓",  label:"Online Education",       desc:"Courses, LMS, eLearning" },
+      { val:"consulting",  icon:"💬",  label:"Remote Consulting",      desc:"Freelance & professional advisory" },
+      { val:"marketplace", icon:"🛍️",  label:"Online Marketplace",     desc:"Platform facilitating 3rd-party sales" },
+      { val:"streaming",   icon:"▶️",  label:"Streaming Media",        desc:"Video & audio streaming" },
+      { val:"ebooks",      icon:"📚",  label:"eBooks & Publications",  desc:"Digital books & periodicals" },
+      { val:"games",       icon:"🎮",  label:"Digital Games & Apps",   desc:"Downloadable games & mobile apps" },
+    ]
+  },
+  software: {
+    label: "Software & Cloud", icon: "⚙️",
+    subs: [
+      { val:"saas",   icon:"☁️",  label:"SaaS",                  desc:"Software-as-a-Service subscriptions" },
+      { val:"cloud",  icon:"🖥️",  label:"IaaS / PaaS",           desc:"Infrastructure & platform cloud" },
+      { val:"games",  icon:"🎮",  label:"Downloaded Software",    desc:"Perpetual or app downloads" },
+      { val:"data",   icon:"🔌",  label:"API / Data Access",      desc:"Programmatic data & API services" },
+    ]
+  },
+  media: {
+    label: "Media & Content", icon: "🎬",
+    subs: [
+      { val:"streaming", icon:"▶️",  label:"Video Streaming",        desc:"Netflix-style on-demand video" },
+      { val:"streaming", icon:"🎵",  label:"Audio / Music Streaming", desc:"Spotify-style audio streaming" },
+      { val:"ebooks",    icon:"📚",  label:"eBooks & Digital Mags",   desc:"Digital books and publications" },
+      { val:"games",     icon:"🎮",  label:"Games & Interactive Media",desc:"Games, interactive content" },
+    ]
+  },
+  food: {
+    label: "Food & Beverage", icon: "🍽️",
+    subs: [
+      { val:"food_grocery",  icon:"🥦",  label:"Fresh Produce",           desc:"Raw fruits & vegetables" },
+      { val:"food_grocery",  icon:"🛒",  label:"Packaged Grocery",         desc:"Packaged / unprepared food" },
+      { val:"food_prepared", icon:"🍔",  label:"Prepared / Restaurant",    desc:"Restaurant meals, takeout" },
+      { val:"food_prepared", icon:"☕",  label:"Beverages (Hot/Cold)",      desc:"Coffee, tea, soft drinks" },
+    ]
+  },
+  apparel: {
+    label: "Apparel & Footwear", icon: "👗",
+    subs: [
+      { val:"clothing", icon:"👔",  label:"Adult Clothing",           desc:"Tops, pants, dresses etc." },
+      { val:"clothing", icon:"👧",  label:"Children's Clothing",       desc:"Kids apparel (often exempt)" },
+      { val:"clothing", icon:"👟",  label:"Footwear",                  desc:"Shoes, boots, sandals" },
+      { val:"clothing", icon:"🧣",  label:"Accessories",               desc:"Belts, scarves, hats" },
+    ]
+  },
+  physical: {
+    label: "Physical Goods (TPP)", icon: "📦",
+    subs: [
+      { val:"tpp", icon:"🪑",  label:"Furniture & Home Goods",    desc:"General household items" },
+      { val:"tpp", icon:"🔧",  label:"Tools & Hardware",           desc:"Equipment, tools, hardware" },
+      { val:"tpp", icon:"💊",  label:"Health & Personal Care",     desc:"OTC medicine, cosmetics" },
+      { val:"tpp", icon:"📱",  label:"Electronics & Devices",      desc:"Phones, computers, gadgets" },
+    ]
+  },
+  professional: {
+    label: "Professional Services", icon: "💼",
+    subs: [
+      { val:"consulting", icon:"⚖️",  label:"Legal Services",           desc:"Attorney & legal advisory" },
+      { val:"consulting", icon:"📊",  label:"Accounting / Finance",      desc:"CPA, bookkeeping, tax prep" },
+      { val:"consulting", icon:"🩺",  label:"Healthcare Consulting",     desc:"Medical advisory services" },
+      { val:"consulting", icon:"💻",  label:"IT / Tech Consulting",      desc:"Technology advisory & staffing" },
+    ]
+  },
+  marketplace: {
+    label: "Marketplace & Platform", icon: "🛍️",
+    subs: [
+      { val:"marketplace", icon:"🏪",  label:"E-commerce Marketplace",   desc:"Amazon/eBay-style platforms" },
+      { val:"marketplace", icon:"🚗",  label:"Gig / Ride-share Platform", desc:"Uber, Lyft, TaskRabbit etc." },
+      { val:"advertising", icon:"📣",  label:"Ad / Affiliate Platform",  desc:"Ad networks & affiliate programs" },
+    ]
+  }
+};
+
+// ── TAX DATA HELPERS ─────────────────────────────────────────────────────────
+const T=(r,n)=>({status:"taxable",rate:r,notes:n});
+const E=(n)=>({status:"exempt",rate:"0%",notes:n});
+const P=(r,n)=>({status:"partial",rate:r,notes:n});
+const V=(n)=>({status:"varies",rate:"Varies",notes:n});
+const TPP="Tangible Personal Property (TPP) is the baseline taxable category in virtually all jurisdictions that impose a sales/use tax or VAT. Standard rates apply with few exceptions.";
+
+const US={
+  "us-al":{name:"Alabama",taxName:"Sales Tax",rate:"4%",threshold:"$250,000",sources:"Ala. Code §40-23",saas:T("4%","Alabama taxes SaaS as a software service."),streaming:T("4%","Streaming video/audio is taxable in Alabama."),ebooks:T("4%","Digital goods including eBooks are taxable in Alabama."),games:T("4%","Digital games are taxable as digital goods."),cloud:V("IaaS generally exempt; SaaS/hosted software taxable."),marketplace:T("4%","Marketplace facilitators must collect and remit in AL."),advertising:E("Digital advertising not subject to AL sales tax."),data:V("Data services taxability depends on classification."),education:E("Educational services generally exempt in Alabama."),consulting:E("Professional services not subject to AL sales tax."),clothing:T("4%","Clothing generally taxable in Alabama."),food_grocery:T("4%","Grocery food is taxable in Alabama (no state exemption)."),food_prepared:T("4%","Prepared food and restaurant meals are taxable."),tpp:T("4%",TPP)},
+  "us-ak":{name:"Alaska",taxName:"No State Sales Tax",rate:"0%",threshold:"N/A (no state tax)",sources:"Alaska Stat. §43",saas:E("No state sales tax. Local taxes may apply."),streaming:E("No state sales tax."),ebooks:E("No state sales tax."),games:E("No state sales tax."),cloud:E("No state sales tax."),marketplace:E("No state sales tax. Check local borough/city taxes."),advertising:E("No state sales tax."),data:E("No state sales tax."),education:E("No state sales tax."),consulting:E("No state sales tax."),clothing:E("No state sales tax."),food_grocery:E("No state sales tax."),food_prepared:E("No state sales tax. Some municipalities tax prepared food."),tpp:E("No state sales tax. Local taxes may apply.")},
+  "us-az":{name:"Arizona",taxName:"Transaction Privilege Tax",rate:"5.6%",threshold:"$100,000 or 200 txns",sources:"ARS §42-5001",saas:T("5.6%","Arizona's TPT applies to SaaS as a computer service."),streaming:T("5.6%","Streaming services are taxable under AZ TPT."),ebooks:E("Digital publications generally exempt from AZ TPT."),games:T("5.6%","Digital games taxable under AZ TPT."),cloud:P("5.6%","SaaS taxable; IaaS often exempt."),marketplace:T("5.6%","Marketplace facilitators must collect AZ TPT."),advertising:E("Advertising services not subject to AZ TPT."),data:V("Depends on classification."),education:E("Educational services generally exempt."),consulting:E("Professional services not subject to AZ TPT."),clothing:T("5.6%","Clothing taxable in Arizona."),food_grocery:E("Unprepared food for home consumption is exempt."),food_prepared:T("5.6%+","Prepared food and restaurant meals taxable."),tpp:T("5.6%",TPP)},
+  "us-ar":{name:"Arkansas",taxName:"Sales Tax",rate:"6.5%",threshold:"$100,000 or 200 txns",sources:"Ark. Code §26-52",saas:T("6.5%","Arkansas taxes SaaS as a digital product."),streaming:T("6.5%","Streaming services taxable in Arkansas."),ebooks:T("6.5%","eBooks taxable as digital products."),games:T("6.5%","Digital games taxable."),cloud:T("6.5%","Cloud services broadly taxable."),marketplace:T("6.5%","Marketplace facilitators must collect and remit."),advertising:E("Advertising services generally exempt."),data:T("6.5%","Data processing services taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services not taxable."),clothing:T("6.5%","Clothing taxable in Arkansas."),food_grocery:T("0.125%","Groceries taxed at reduced rate."),food_prepared:T("6.5%+","Prepared food taxable at full rate."),tpp:T("6.5%",TPP)},
+  "us-ca":{name:"California",taxName:"Sales Tax",rate:"7.25%+",threshold:"$500,000",sources:"CA BOE, AB 147 (2019)",saas:E("SaaS generally not subject to CA sales tax."),streaming:T("~10.25%","Video/audio streaming taxable in CA since AB 147."),ebooks:E("Digital books exempt from CA sales tax."),games:T("~10.25%","Digital games taxable."),cloud:P("Varies","IaaS generally exempt; hosted software may be taxable."),marketplace:T("~10.25%","Marketplace facilitators must collect and remit."),advertising:E("Advertising services not subject to CA sales tax."),data:P("Varies","Data services may be taxable; APIs generally exempt."),education:E("Educational services generally exempt."),consulting:E("Professional services not subject to CA sales tax."),clothing:T("7.25%+","Clothing taxable in California."),food_grocery:E("Unprepared grocery food is exempt."),food_prepared:T("7.25%+","Prepared food and restaurant meals taxable."),tpp:T("7.25%+",TPP)},
+  "us-co":{name:"Colorado",taxName:"Sales Tax",rate:"2.9%+",threshold:"$100,000",sources:"CRS §39-26",saas:E("Colorado does not tax SaaS at state level."),streaming:T("2.9%+","Streaming services taxable."),ebooks:E("eBooks generally exempt."),games:T("2.9%+","Digital games taxable."),cloud:E("Cloud services generally not taxable."),marketplace:T("2.9%+","Marketplace facilitators collect CO sales tax."),advertising:E("Advertising services exempt."),data:E("Data services not taxable."),education:E("Educational services exempt."),consulting:E("Professional services not taxable."),clothing:T("2.9%+","Clothing taxable."),food_grocery:E("Unprepared grocery food exempt."),food_prepared:T("2.9%+","Prepared food taxable."),tpp:T("2.9%+",TPP)},
+  "us-ct":{name:"Connecticut",taxName:"Sales Tax",rate:"6.35%",threshold:"$100,000 or 200 txns",sources:"Conn. Gen. Stat. §12-407",saas:T("6.35%","CT broadly taxes SaaS and digital services."),streaming:T("6.35%","Streaming services taxable."),ebooks:T("6.35%","eBooks taxable as digital goods."),games:T("6.35%","Digital games taxable."),cloud:T("6.35%","Cloud services broadly taxable."),marketplace:T("6.35%","Marketplace facilitators must collect."),advertising:E("Advertising services generally exempt."),data:T("6.35%","Data processing services taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:P("6.35%","Items over $50 taxable; ≤$50 each exempt."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6.35%+","Prepared food taxable (7.35% at restaurants)."),tpp:T("6.35%",TPP)},
+  "us-de":{name:"Delaware",taxName:"No Sales Tax",rate:"0%",threshold:"N/A",sources:"Delaware has no sales tax",saas:E("No sales tax."),streaming:E("No sales tax."),ebooks:E("No sales tax."),games:E("No sales tax."),cloud:E("No sales tax."),marketplace:E("No sales tax."),advertising:E("No sales tax."),data:E("No sales tax."),education:E("No sales tax."),consulting:E("No sales tax."),clothing:E("No sales tax."),food_grocery:E("No sales tax."),food_prepared:E("No sales tax."),tpp:E("Delaware has no general sales tax.")},
+  "us-fl":{name:"Florida",taxName:"Sales Tax",rate:"6%",threshold:"$100,000",sources:"Florida Statute §212",saas:E("Florida generally does not tax SaaS."),streaming:T("~11.44%","FL taxes streaming under Communications Services Tax."),ebooks:E("Digital publications generally exempt."),games:E("Digital games generally not taxable."),cloud:E("Cloud computing generally exempt."),marketplace:T("6%","FL marketplace facilitator law applies."),advertising:E("Digital advertising not taxable."),data:E("Information services generally not taxable."),education:E("Educational services exempt."),consulting:E("Professional services not taxable."),clothing:T("6%","Clothing taxable."),food_grocery:E("Most grocery food exempt."),food_prepared:T("6%+","Prepared food and restaurant meals taxable."),tpp:T("6%",TPP)},
+  "us-ga":{name:"Georgia",taxName:"Sales Tax",rate:"4%+",threshold:"$100,000 or 200 txns",sources:"O.C.G.A. §48-8",saas:E("Georgia does not tax SaaS."),streaming:T("4%+","Streaming services taxable."),ebooks:T("4%+","eBooks taxable."),games:T("4%+","Digital games taxable."),cloud:E("Cloud services generally exempt."),marketplace:T("4%+","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("4%+","Clothing taxable."),food_grocery:E("Unprepared grocery food exempt."),food_prepared:T("4%+","Prepared food taxable."),tpp:T("4%+",TPP)},
+  "us-hi":{name:"Hawaii",taxName:"General Excise Tax (GET)",rate:"4%",threshold:"$100,000 or 200 txns",sources:"HRS §237",saas:T("4%","Hawaii's GET applies broadly to all business activity."),streaming:T("4%","Streaming subject to GET."),ebooks:T("4%","eBooks subject to GET."),games:T("4%","Digital games subject to GET."),cloud:T("4%","Cloud services subject to GET."),marketplace:T("4%","GET applies to marketplace transactions."),advertising:T("4%","Advertising subject to GET."),data:T("4%","Data services subject to GET."),education:T("4%","Most services subject to GET."),consulting:T("4%","Professional services subject to GET."),clothing:T("4%","Clothing subject to GET."),food_grocery:T("4%","Grocery food subject to GET (no exemption)."),food_prepared:T("4%","Prepared food subject to GET."),tpp:T("4%",TPP)},
+  "us-id":{name:"Idaho",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"Idaho Code §63-3601",saas:E("Idaho does not tax SaaS."),streaming:E("Streaming not taxable."),ebooks:E("eBooks generally exempt."),games:E("Digital games generally not taxable."),cloud:E("Cloud services generally exempt."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising services exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Grocery food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-il":{name:"Illinois",taxName:"Sales & Use Tax",rate:"6.25%",threshold:"$100,000 or 200 txns",sources:"35 ILCS 105/2",saas:T("6.25%","Illinois taxes SaaS."),streaming:T("6.25%","Streaming taxable; Chicago adds local tax."),ebooks:T("6.25%","eBooks taxable."),games:T("6.25%","Digital games taxable."),cloud:P("Varies","Cloud taxability varies by city."),marketplace:T("6.25%","Marketplace facilitators collect."),advertising:E("Digital advertising generally exempt."),data:V("Data services taxability is complex."),education:E("Educational services generally exempt."),consulting:E("Professional services not taxable."),clothing:T("6.25%","Clothing taxable."),food_grocery:T("1%","Grocery food taxed at reduced 1%."),food_prepared:T("6.25%+","Prepared food at full rate."),tpp:T("6.25%",TPP)},
+  "us-in":{name:"Indiana",taxName:"Sales Tax",rate:"7%",threshold:"$100,000 or 200 txns",sources:"IC 6-2.5",saas:T("7%","Indiana taxes SaaS as specified digital products."),streaming:T("7%","Streaming taxable."),ebooks:T("7%","eBooks taxable."),games:T("7%","Digital games taxable."),cloud:P("7%","SaaS taxable; IaaS often exempt."),marketplace:T("7%","Marketplace facilitators collect."),advertising:E("Advertising services exempt."),data:T("7%","Data processing services taxable."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("7%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("7%","Prepared food taxable."),tpp:T("7%",TPP)},
+  "us-ia":{name:"Iowa",taxName:"Sales Tax",rate:"6%",threshold:"$100,000",sources:"Iowa Code §422.43",saas:T("6%","Iowa taxes SaaS broadly."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:T("6%","Cloud services broadly taxable."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Grocery food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-ks":{name:"Kansas",taxName:"Sales Tax",rate:"6.5%",threshold:"$0 (economic nexus)",sources:"KSA 79-3601",saas:T("6.5%","Kansas broadly taxes digital services."),streaming:T("6.5%","Streaming taxable."),ebooks:T("6.5%","eBooks taxable."),games:T("6.5%","Digital games taxable."),cloud:T("6.5%","Cloud broadly taxable."),marketplace:T("6.5%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6.5%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("6.5%","Clothing taxable."),food_grocery:T("0%","KS eliminated food sales tax Jan 2024."),food_prepared:T("6.5%","Prepared food remains taxable."),tpp:T("6.5%",TPP)},
+  "us-ky":{name:"Kentucky",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"KRS §139",saas:T("6%","Kentucky taxes SaaS."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:T("6%","Cloud broadly taxable."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:T("6%","Many professional services taxable since 2018."),clothing:T("6%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-la":{name:"Louisiana",taxName:"Sales Tax",rate:"4.45%+",threshold:"$100,000 or 200 txns",sources:"La. R.S. §47:301",saas:T("4.45%","Louisiana taxes SaaS."),streaming:T("4.45%","Streaming taxable."),ebooks:T("4.45%","eBooks taxable."),games:T("4.45%","Digital games taxable."),cloud:T("4.45%","Cloud services taxable."),marketplace:T("4.45%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("4.45%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("4.45%+","Clothing taxable."),food_grocery:E("Unprepared grocery food exempt."),food_prepared:T("4.45%+","Prepared food taxable."),tpp:T("4.45%+",TPP)},
+  "us-me":{name:"Maine",taxName:"Sales Tax",rate:"5.5%",threshold:"$100,000 or 200 txns",sources:"36 M.R.S.A. §1751",saas:E("Maine generally does not tax SaaS."),streaming:T("5.5%","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("5.5%","Digital games taxable."),cloud:E("Cloud services generally exempt."),marketplace:T("5.5%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:E("Clothing exempt in Maine."),food_grocery:E("Unprepared food exempt."),food_prepared:T("8%","Prepared food taxed at 8%."),tpp:T("5.5%",TPP)},
+  "us-md":{name:"Maryland",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"Md. Code Ann. Tax-Gen. §11",saas:T("6%","Maryland taxes SaaS."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:P("6%","Cloud taxability varies."),marketplace:T("6%","Marketplace facilitators collect."),advertising:T("6%","MD has a Digital Advertising Gross Revenues Tax."),data:T("6%","Data services broadly taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-ma":{name:"Massachusetts",taxName:"Sales Tax",rate:"6.25%",threshold:"$100,000",sources:"MGL c. 64H",saas:T("6.25%","MA taxes SaaS."),streaming:T("6.25%","Streaming taxable."),ebooks:T("6.25%","eBooks taxable."),games:T("6.25%","Digital games taxable."),cloud:P("6.25%","Cloud taxability varies."),marketplace:T("6.25%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6.25%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:P("6.25%","Items over $175 taxable; ≤$175 exempt."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6.25%","Prepared food taxable."),tpp:T("6.25%",TPP)},
+  "us-mi":{name:"Michigan",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"MCL §205.51",saas:E("Michigan does not tax SaaS."),streaming:T("6%","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("6%","Digital games taxable."),cloud:E("Cloud services generally exempt."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-mn":{name:"Minnesota",taxName:"Sales Tax",rate:"6.875%",threshold:"$100,000 or 200 txns",sources:"Minn. Stat. §297A",saas:T("6.875%","MN taxes SaaS."),streaming:T("6.875%","Streaming taxable."),ebooks:T("6.875%","eBooks taxable."),games:T("6.875%","Digital games taxable."),cloud:T("6.875%","Cloud broadly taxable."),marketplace:T("6.875%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6.875%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:E("Most clothing exempt in Minnesota."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6.875%+","Prepared food taxable."),tpp:T("6.875%",TPP)},
+  "us-ms":{name:"Mississippi",taxName:"Sales Tax",rate:"7%",threshold:"$250,000",sources:"Miss. Code Ann. §27-65",saas:T("7%","MS taxes SaaS."),streaming:T("7%","Streaming taxable."),ebooks:T("7%","eBooks taxable."),games:T("7%","Digital games taxable."),cloud:T("7%","Cloud broadly taxable."),marketplace:T("7%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("7%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("7%","Clothing taxable."),food_grocery:T("7%","Grocery food fully taxable."),food_prepared:T("7%","Prepared food taxable."),tpp:T("7%",TPP)},
+  "us-mo":{name:"Missouri",taxName:"Sales Tax",rate:"4.225%+",threshold:"$100,000",sources:"RSMo §144",saas:E("Missouri does not broadly tax SaaS."),streaming:E("Streaming not currently taxable."),ebooks:E("eBooks generally exempt."),games:E("Digital games generally not taxable."),cloud:E("Cloud generally exempt."),marketplace:T("4.225%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("4.225%+","Clothing taxable."),food_grocery:T("1.225%","Grocery taxed at reduced 1.225%."),food_prepared:T("4.225%+","Prepared food at full rate."),tpp:T("4.225%+",TPP)},
+  "us-mt":{name:"Montana",taxName:"No Sales Tax",rate:"0%",threshold:"N/A",sources:"Montana has no general sales tax",saas:E("No general sales tax."),streaming:E("No sales tax."),ebooks:E("No sales tax."),games:E("No sales tax."),cloud:E("No sales tax."),marketplace:E("No sales tax."),advertising:E("No sales tax."),data:E("No sales tax."),education:E("No sales tax."),consulting:E("No sales tax."),clothing:E("No sales tax."),food_grocery:E("No sales tax."),food_prepared:E("No sales tax."),tpp:E("Montana has no general sales tax.")},
+  "us-ne":{name:"Nebraska",taxName:"Sales Tax",rate:"5.5%",threshold:"$100,000 or 200 txns",sources:"Neb. Rev. Stat. §77-2701",saas:T("5.5%","NE taxes SaaS."),streaming:T("5.5%","Streaming taxable."),ebooks:T("5.5%","eBooks taxable."),games:T("5.5%","Digital games taxable."),cloud:T("5.5%","Cloud broadly taxable."),marketplace:T("5.5%","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:T("5.5%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("5.5%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("5.5%","Prepared food taxable."),tpp:T("5.5%",TPP)},
+  "us-nv":{name:"Nevada",taxName:"Sales Tax",rate:"6.85%+",threshold:"$100,000 or 200 txns",sources:"NRS §372",saas:E("Nevada does not tax SaaS."),streaming:E("Streaming not currently taxable."),ebooks:E("eBooks generally exempt."),games:E("Digital games generally not taxable."),cloud:E("Cloud generally exempt."),marketplace:T("6.85%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("6.85%+","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6.85%+","Prepared food taxable."),tpp:T("6.85%+",TPP)},
+  "us-nh":{name:"New Hampshire",taxName:"No Sales Tax",rate:"0%",threshold:"N/A",sources:"NH has no general sales tax",saas:E("No general sales tax."),streaming:E("No sales tax."),ebooks:E("No sales tax."),games:E("No sales tax."),cloud:E("No sales tax."),marketplace:E("No sales tax."),advertising:E("No sales tax."),data:E("No sales tax."),education:E("No sales tax."),consulting:E("No sales tax."),clothing:E("No sales tax."),food_grocery:E("No sales tax."),food_prepared:E("No general sales tax; meals subject to 8.5% meals tax."),tpp:E("New Hampshire has no general sales tax.")},
+  "us-nj":{name:"New Jersey",taxName:"Sales Tax",rate:"6.625%",threshold:"$100,000 or 200 txns",sources:"N.J.S.A. §54:32B",saas:T("6.625%","NJ taxes SaaS as prewritten software."),streaming:T("6.625%","Streaming taxable."),ebooks:E("eBooks exempt."),games:T("6.625%","Digital games taxable."),cloud:P("6.625%","Cloud taxability varies."),marketplace:T("6.625%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6.625%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:E("Clothing exempt in New Jersey."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6.625%","Prepared food taxable."),tpp:T("6.625%",TPP)},
+  "us-nm":{name:"New Mexico",taxName:"Gross Receipts Tax (GRT)",rate:"5%+",threshold:"$100,000",sources:"NMSA §7-9",saas:T("5%+","NM GRT broadly taxes services."),streaming:T("5%+","Streaming taxable."),ebooks:T("5%+","eBooks taxable."),games:T("5%+","Digital games taxable."),cloud:T("5%+","Cloud services taxable."),marketplace:T("5%+","Marketplace facilitators collect."),advertising:T("5%+","Advertising taxable under GRT."),data:T("5%+","Data services taxable."),education:P("5%+","Some educational services exempt; others taxable."),consulting:T("5%+","Professional services taxable under GRT."),clothing:T("5%+","Clothing taxable."),food_grocery:E("Grocery food exempt."),food_prepared:T("5%+","Prepared food taxable."),tpp:T("5%+",TPP)},
+  "us-ny":{name:"New York",taxName:"Sales Tax",rate:"4–8.875%",threshold:"$500,000 or 100+ txns",sources:"NY Tax Law §1101(b)",saas:T("4–8.875%","NY taxes SaaS as prewritten software."),streaming:T("4–8.875%","Streaming entertainment taxable."),ebooks:E("eBooks exempt."),games:T("4–8.875%","Digital games taxable."),cloud:P("Varies","IaaS often exempt; hosted software taxable."),marketplace:T("4–8.875%","Marketplace facilitators collect."),advertising:T("4–8.875%","NY taxes certain digital advertising."),data:T("4–8.875%","Information services broadly taxable."),education:E("Educational instruction generally exempt."),consulting:E("Consulting generally exempt."),clothing:P("4–8.875%","Under $110 exempt; $110+ taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("4–8.875%","Prepared food taxable."),tpp:T("4–8.875%",TPP)},
+  "us-nc":{name:"North Carolina",taxName:"Sales Tax",rate:"4.75%+",threshold:"$100,000 or 200 txns",sources:"N.C.G.S. §105-164",saas:T("4.75%+","NC taxes SaaS as a digital product."),streaming:T("4.75%+","Streaming taxable."),ebooks:T("4.75%+","eBooks taxable."),games:T("4.75%+","Digital games taxable."),cloud:P("4.75%+","Cloud taxability varies."),marketplace:T("4.75%+","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("4.75%+","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("4.75%+","Clothing taxable."),food_grocery:T("2%","Grocery food taxed at reduced 2%."),food_prepared:T("4.75%+","Prepared food at full rate."),tpp:T("4.75%+",TPP)},
+  "us-nd":{name:"North Dakota",taxName:"Sales Tax",rate:"5%",threshold:"$100,000 or 200 txns",sources:"NDCC §57-39.2",saas:T("5%","ND taxes SaaS."),streaming:T("5%","Streaming taxable."),ebooks:T("5%","eBooks taxable."),games:T("5%","Digital games taxable."),cloud:P("5%","Cloud taxability varies."),marketplace:T("5%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("5%","Data services taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("5%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("5%","Prepared food taxable."),tpp:T("5%",TPP)},
+  "us-oh":{name:"Ohio",taxName:"Sales Tax",rate:"5.75%+",threshold:"$100,000 or 200 txns",sources:"Ohio Revised Code §5739",saas:P("5.75%+","SaaS taxability depends on classification."),streaming:T("5.75%+","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("5.75%+","Digital games taxable."),cloud:P("Varies","Cloud taxability varies."),marketplace:T("5.75%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:V("Data service taxability depends on classification."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("5.75%+","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("5.75%+","Prepared food taxable."),tpp:T("5.75%+",TPP)},
+  "us-ok":{name:"Oklahoma",taxName:"Sales Tax",rate:"4.5%+",threshold:"$100,000",sources:"68 O.S. §1350",saas:E("Oklahoma generally does not tax SaaS."),streaming:T("4.5%+","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("4.5%+","Digital games taxable."),cloud:E("Cloud generally exempt."),marketplace:T("4.5%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("4.5%+","Clothing taxable."),food_grocery:E("Unprepared grocery food exempt."),food_prepared:T("4.5%+","Prepared food taxable."),tpp:T("4.5%+",TPP)},
+  "us-or":{name:"Oregon",taxName:"No Sales Tax",rate:"0%",threshold:"N/A",sources:"Oregon has no general sales tax",saas:E("No sales tax."),streaming:E("No sales tax."),ebooks:E("No sales tax."),games:E("No sales tax."),cloud:E("No sales tax."),marketplace:E("No sales tax."),advertising:E("No sales tax."),data:E("No sales tax."),education:E("No sales tax."),consulting:E("No sales tax."),clothing:E("No sales tax."),food_grocery:E("No sales tax."),food_prepared:E("No sales tax."),tpp:E("Oregon has no general sales tax.")},
+  "us-pa":{name:"Pennsylvania",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"72 P.S. §7201",saas:T("6%","PA taxes SaaS as a computer service."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:P("Varies","Cloud taxability varies."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:V("Data service taxability depends on classification."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:E("Most clothing exempt in Pennsylvania."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-ri":{name:"Rhode Island",taxName:"Sales Tax",rate:"7%",threshold:"$100,000 or 200 txns",sources:"R.I. Gen. Laws §44-18",saas:T("7%","RI taxes SaaS."),streaming:T("7%","Streaming taxable."),ebooks:T("7%","eBooks taxable."),games:T("7%","Digital games taxable."),cloud:T("7%","Cloud broadly taxable."),marketplace:T("7%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("7%","Data processing taxable."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("7%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("7%","Prepared food taxable."),tpp:T("7%",TPP)},
+  "us-sc":{name:"South Carolina",taxName:"Sales Tax",rate:"6%+",threshold:"$100,000",sources:"SC Code §12-36",saas:E("SC does not tax SaaS."),streaming:T("6%+","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("6%+","Digital games taxable."),cloud:E("Cloud generally exempt."),marketplace:T("6%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("6%+","Clothing taxable."),food_grocery:T("0%","Grocery exempt from state tax (local may apply)."),food_prepared:T("6%+","Prepared food taxable."),tpp:T("6%+",TPP)},
+  "us-sd":{name:"South Dakota",taxName:"Sales Tax",rate:"4.2%",threshold:"$100,000 or 200 txns",sources:"SDCL §10-45",saas:T("4.2%","SD broadly taxes SaaS (Wayfair origin state)."),streaming:T("4.2%","Streaming taxable."),ebooks:T("4.2%","eBooks taxable."),games:T("4.2%","Digital games taxable."),cloud:T("4.2%","Cloud broadly taxable."),marketplace:T("4.2%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("4.2%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:T("4.2%","Many services taxable in SD."),clothing:T("4.2%","Clothing taxable."),food_grocery:T("4.2%","Grocery food taxable."),food_prepared:T("4.2%","Prepared food taxable."),tpp:T("4.2%",TPP)},
+  "us-tn":{name:"Tennessee",taxName:"Sales Tax",rate:"7%+",threshold:"$100,000",sources:"Tenn. Code Ann. §67-6",saas:T("7%+","TN taxes SaaS."),streaming:T("7%+","Streaming taxable."),ebooks:T("7%+","eBooks taxable."),games:T("7%+","Digital games taxable."),cloud:T("7%+","Cloud broadly taxable."),marketplace:T("7%+","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("7%+","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("7%+","Clothing taxable."),food_grocery:T("4%","Grocery taxed at reduced 4%."),food_prepared:T("7%+","Prepared food at full rate."),tpp:T("7%+",TPP)},
+  "us-tx":{name:"Texas",taxName:"Sales & Use Tax",rate:"8.25%",threshold:"$500,000",sources:"Texas Tax Code §151",saas:T("8.25%","TX taxes SaaS as data processing (80% of charge)."),streaming:T("8.25%","Streaming taxable as amusement services."),ebooks:T("8.25%","Digital books taxable."),games:T("8.25%","Digital games taxable."),cloud:P("6.6%","IaaS taxed at 80% of charge."),marketplace:T("8.25%","Marketplace providers collect."),advertising:E("Digital advertising generally not taxable."),data:T("8.25%","Data processing and information services taxable."),education:V("Live instruction may be exempt; prerecorded may be taxable."),consulting:E("Professional consulting generally not taxable."),clothing:T("8.25%","Clothing taxable."),food_grocery:E("Unprepared grocery food exempt."),food_prepared:T("8.25%","Prepared food taxable."),tpp:T("8.25%",TPP)},
+  "us-ut":{name:"Utah",taxName:"Sales Tax",rate:"6.1%+",threshold:"$100,000 or 200 txns",sources:"Utah Code §59-12",saas:T("6.1%+","UT taxes SaaS as a specified digital product."),streaming:T("6.1%+","Streaming taxable."),ebooks:T("6.1%+","eBooks taxable."),games:T("6.1%+","Digital games taxable."),cloud:P("Varies","Cloud taxability varies."),marketplace:T("6.1%+","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:P("Varies","Data services taxability depends on type."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("6.1%+","Clothing taxable."),food_grocery:T("3%","Grocery taxed at reduced 3%."),food_prepared:T("6.1%+","Prepared food at full rate."),tpp:T("6.1%+",TPP)},
+  "us-vt":{name:"Vermont",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"32 V.S.A. §9701",saas:T("6%","VT taxes SaaS."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:T("6%","Cloud broadly taxable."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:E("Clothing exempt in Vermont."),food_grocery:E("Unprepared food exempt."),food_prepared:T("9%","Prepared food taxed at 9%."),tpp:T("6%",TPP)},
+  "us-va":{name:"Virginia",taxName:"Sales Tax",rate:"5.3%+",threshold:"$100,000 or 200 txns",sources:"Va. Code Ann. §58.1-600",saas:E("Virginia does not broadly tax SaaS."),streaming:T("5.3%+","Streaming taxable."),ebooks:E("eBooks generally exempt."),games:T("5.3%+","Digital games taxable."),cloud:E("Cloud generally exempt."),marketplace:T("5.3%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:E("Data services generally exempt."),education:E("Educational services exempt."),consulting:E("Professional services exempt."),clothing:T("5.3%+","Clothing taxable."),food_grocery:T("2.5%","Grocery taxed at reduced 2.5%."),food_prepared:T("5.3%+","Prepared food taxable."),tpp:T("5.3%+",TPP)},
+  "us-wa":{name:"Washington",taxName:"Sales & B&O Tax",rate:"10.1%",threshold:"$100,000 or 200 txns",sources:"RCW 82.04, EHB 2163",saas:T("10.1%","WA broadly taxes digital products."),streaming:T("10.1%","Streaming taxable."),ebooks:T("10.1%","eBooks taxable."),games:T("10.1%","Digital games taxable."),cloud:T("10.1%","Cloud broadly taxable."),marketplace:T("10.1%","Marketplace facilitators collect."),advertising:T("1.5% B&O","Digital advertising subject to B&O tax."),data:T("10.1%","Data services broadly taxable."),education:V("Non-profit may be exempt; for-profit may be taxable."),consulting:T("1.5% B&O","Professional services subject to B&O tax."),clothing:T("10.1%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("10.1%","Prepared food taxable."),tpp:T("10.1%",TPP)},
+  "us-wv":{name:"West Virginia",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"W.Va. Code §11-15",saas:T("6%","WV taxes SaaS."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:T("6%","Cloud broadly taxable."),marketplace:T("6%","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("6%","Data services taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("6%","Prepared food taxable."),tpp:T("6%",TPP)},
+  "us-wi":{name:"Wisconsin",taxName:"Sales Tax",rate:"5%+",threshold:"$100,000 or 200 txns",sources:"Wis. Stat. §77.51",saas:T("5%+","WI taxes SaaS."),streaming:T("5%+","Streaming taxable."),ebooks:T("5%+","eBooks taxable."),games:T("5%+","Digital games taxable."),cloud:P("Varies","Cloud taxability varies."),marketplace:T("5%+","Marketplace facilitators collect."),advertising:E("Advertising generally exempt."),data:T("5%+","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("5%+","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("5%+","Prepared food taxable."),tpp:T("5%+",TPP)},
+  "us-wy":{name:"Wyoming",taxName:"Sales Tax",rate:"4%+",threshold:"$100,000 or 200 txns",sources:"Wyo. Stat. §39-15",saas:T("4%+","WY taxes SaaS."),streaming:T("4%+","Streaming taxable."),ebooks:T("4%+","eBooks taxable."),games:T("4%+","Digital games taxable."),cloud:T("4%+","Cloud broadly taxable."),marketplace:T("4%+","Marketplace facilitators collect."),advertising:E("Advertising exempt."),data:T("4%+","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services exempt."),clothing:T("4%+","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("4%+","Prepared food taxable."),tpp:T("4%+",TPP)},
+  "us-dc":{name:"Washington D.C.",taxName:"Sales Tax",rate:"6%",threshold:"$100,000 or 200 txns",sources:"D.C. Code §47-2001",saas:T("6%","D.C. taxes SaaS."),streaming:T("6%","Streaming taxable."),ebooks:T("6%","eBooks taxable."),games:T("6%","Digital games taxable."),cloud:T("6%","Cloud broadly taxable."),marketplace:T("6%","Marketplace facilitators collect."),advertising:T("6%","D.C. taxes digital advertising."),data:T("6%","Data processing taxable."),education:E("Educational services generally exempt."),consulting:E("Professional services generally exempt."),clothing:T("6%","Clothing taxable."),food_grocery:E("Unprepared food exempt."),food_prepared:T("10%","Restaurant meals taxed at 10%."),tpp:T("6%",TPP)}
+};
+
+const bEU=(n,s,r,sr,eb)=>({name:`${n} (EU)`,currency:"€",taxName:"VAT",threshold:"€10,000 EU-wide OSS for B2C",sources:"EU VAT Directive 2006/112/EC",saas:T(`${s}% B2C / RC B2B`,"Standard VAT applies. B2B uses EU reverse charge."),streaming:T(`${r}%`,"Streaming may qualify for reduced VAT rate."),ebooks:T(`${eb}%`,`eBooks qualify for reduced/super-reduced VAT in ${n}.`),games:T(`${s}%`,"Standard VAT applies."),cloud:T(`${s}% / RC`,"Cloud services are electronically supplied services."),marketplace:T(`${s}%`,"Marketplace operators deemed suppliers under EU VAT rules."),advertising:T(`${s}% / RC`,"Digital advertising subject to VAT."),data:T(`${s}% / RC`,"Data services are electronically supplied services."),education:E(`Educational services generally VAT-exempt in ${n}.`),consulting:T(`${s}% / RC`,"Professional services subject to VAT; B2B uses reverse charge."),clothing:T(`${s}%`,`Standard VAT applies to clothing.`),food_grocery:T(`${sr}%`,"Basic food items typically qualify for reduced VAT rate."),food_prepared:T(`${r||s}%`,"Prepared food subject to reduced or standard VAT."),tpp:T(`${s}%`,TPP)});
+
+const INTL={
+  "eu-at":bEU("Austria",20,10,10,10),"eu-be":bEU("Belgium",21,6,6,6),"eu-bg":bEU("Bulgaria",20,9,9,9),
+  "eu-hr":bEU("Croatia",25,13,5,5),"eu-cy":bEU("Cyprus",19,9,5,5),"eu-cz":bEU("Czech Republic",21,12,12,12),
+  "eu-dk":bEU("Denmark",25,25,25,25),"eu-ee":bEU("Estonia",22,9,9,9),"eu-fi":bEU("Finland",24,14,14,10),
+  "eu-fr":{name:"France (EU)",currency:"€",taxName:"VAT (TVA)",threshold:"€10,000 EU OSS",sources:"EU VAT Directive, CGI",saas:T("20%","Standard 20% TVA; B2B reverse charge."),streaming:T("10%","Intermediate 10% TVA."),ebooks:T("5.5%","Super-reduced 5.5%."),games:T("20%","Standard TVA."),cloud:T("20% / RC","Cloud subject to French VAT."),marketplace:T("20%","Marketplace operators deemed suppliers."),advertising:T("20% + 3% DST","DST on large platforms."),data:T("20% / RC","Data services subject to TVA."),education:E("Generally VAT-exempt."),consulting:T("20% / RC","Professional services subject to TVA."),clothing:T("20%","Standard VAT."),food_grocery:T("5.5%","Super-reduced VAT."),food_prepared:T("10%","Intermediate VAT for restaurants."),tpp:T("20%",TPP)},
+  "eu-de":{name:"Germany (EU)",currency:"€",taxName:"VAT (MwSt)",threshold:"€10,000 EU OSS",sources:"EU VAT Directive, §3a UStG",saas:T("19%","Standard VAT; B2B reverse charge."),streaming:T("7–19%","Video 19%; audio may qualify for 7%."),ebooks:T("7%","Reduced 7% VAT."),games:T("19%","Standard 19%."),cloud:T("19% / RC","Subject to German VAT."),marketplace:T("19%","Deemed supplier under DAC7."),advertising:T("19% / RC","Subject to VAT."),data:T("19% / RC","Electronically supplied services."),education:E("May be exempt under §4 UStG."),consulting:T("19% / RC","Subject to VAT."),clothing:T("19%","Standard VAT."),food_grocery:T("7%","Reduced 7%."),food_prepared:T("19%","Standard 19%."),tpp:T("19%",TPP)},
+  "eu-gr":bEU("Greece",24,13,6,6),"eu-hu":bEU("Hungary",27,18,5,5),"eu-ie":bEU("Ireland",23,13.5,4.8,9),
+  "eu-it":bEU("Italy",22,10,4,4),"eu-lv":bEU("Latvia",21,12,5,5),"eu-lt":bEU("Lithuania",21,9,5,5),
+  "eu-lu":bEU("Luxembourg",17,8,3,3),"eu-mt":bEU("Malta",18,7,5,5),"eu-nl":bEU("Netherlands",21,9,9,9),
+  "eu-pl":bEU("Poland",23,8,5,5),"eu-pt":bEU("Portugal",23,13,6,6),"eu-ro":bEU("Romania",19,9,5,5),
+  "eu-sk":bEU("Slovakia",20,10,10,10),"eu-si":bEU("Slovenia",22,9.5,5,5),
+  "eu-es":{name:"Spain (EU)",currency:"€",taxName:"VAT (IVA)",threshold:"€10,000 EU OSS",sources:"EU VAT Directive, Ley 37/1992",saas:T("21%","Standard IVA; B2B reverse charge."),streaming:T("10%","Reduced 10%."),ebooks:T("4%","Super-reduced 4%."),games:T("21%","Standard."),cloud:T("21% / RC","Subject to Spanish VAT."),marketplace:T("21%","Deemed supplier."),advertising:T("21% / RC","Subject to VAT."),data:T("21% / RC","Subject to IVA."),education:E("Generally exempt."),consulting:T("21% / RC","Subject to VAT."),clothing:T("21%","Standard VAT."),food_grocery:T("4%","Super-reduced 4%."),food_prepared:T("10%","Reduced 10%."),tpp:T("21%",TPP)},
+  "eu-se":bEU("Sweden",25,12,6,6),
+  "uk":{name:"United Kingdom",currency:"£",taxName:"VAT",threshold:"£85,000 annual UK revenue",sources:"VATA 1994, HMRC Notice 700/1",saas:T("20%","UK VAT on digital services."),streaming:T("20%","Taxable at 20%."),ebooks:T("0%","Zero-rated."),games:T("20%","Taxable at 20%."),cloud:T("20% / RC","Subject to UK VAT."),marketplace:T("20%","Platform liable for VAT."),advertising:T("20% + 2% DST","DST on large platforms."),data:T("20% / RC","Taxable."),education:E("Generally exempt."),consulting:T("20%","Subject to UK VAT."),clothing:T("0% or 20%","Children's zero-rated; adult 20%."),food_grocery:T("0%","Most basic food zero-rated."),food_prepared:T("20%","Restaurant meals taxable."),tpp:T("20%",TPP)},
+  "ca":{name:"Canada",currency:"C$",taxName:"GST/HST + PST",threshold:"C$30,000 in 12 months",sources:"Excise Tax Act, CRA guidance",saas:T("5–15%","Canada taxes SaaS under 2022 digital economy rules."),streaming:T("5–15%","Subject to GST/HST."),ebooks:T("5–15%","Taxable."),games:T("5–15%","Subject to GST/HST."),cloud:T("5–15%","Subject to GST/HST."),marketplace:T("5–15%","Platform operators collect."),advertising:T("5–15%","Subject to GST/HST."),data:T("5–15%","Taxable."),education:E("Tuition fees generally exempt."),consulting:T("5–15%","Subject to GST/HST."),clothing:T("5–15%","Subject to GST/HST and provincial taxes."),food_grocery:E("Basic groceries zero-rated."),food_prepared:T("5–15%","Subject to GST/HST."),tpp:T("5–15%",TPP)},
+  "mx":{name:"Mexico",currency:"MXN",taxName:"IVA",threshold:"MXN threshold varies",sources:"LIVA, SAT 2020",saas:T("16%","16% IVA."),streaming:T("16%","Taxable."),ebooks:T("0%","May be zero-rated."),games:T("16%","Taxable."),cloud:T("16%","Taxable."),marketplace:T("16%","Platforms collect and remit."),advertising:T("16%","Taxable."),data:T("16%","Taxable."),education:E("Generally exempt."),consulting:T("16%","Taxable."),clothing:T("16%","Standard IVA."),food_grocery:E("Basic food zero-rated."),food_prepared:T("16%","Taxable."),tpp:T("16%",TPP)},
+  "br":{name:"Brazil",currency:"BRL",taxName:"ICMS/ISS/PIS/COFINS",threshold:"Varies by state",sources:"Brazilian Tax Code, CARF",saas:T("2–17%+","Complex multi-layered taxes."),streaming:T("~10–17%","ICMS varies by state."),ebooks:E("Exempt from ICMS and ISS."),games:T("~10–17%","Subject to ICMS."),cloud:T("~10–17%","Broadly taxable."),marketplace:T("Varies","Complex compliance."),advertising:T("~5% ISS","Subject to ISS."),data:T("2–5% ISS","Subject to ISS."),education:E("Generally exempt or reduced."),consulting:T("2–5% ISS","Subject to ISS."),clothing:T("12–18% ICMS","Subject to ICMS."),food_grocery:P("0–12%","Basic items may have reduced rates."),food_prepared:T("12–18%","Subject to ICMS and ISS."),tpp:T("12–18%",TPP)},
+  "ar":{name:"Argentina",currency:"ARS",taxName:"IVA",threshold:"Varies",sources:"AFIP guidance",saas:T("21%","21% IVA."),streaming:T("21%","Taxable."),ebooks:T("10.5%","Reduced rate."),games:T("21%","Taxable."),cloud:T("21%","Taxable."),marketplace:T("21%","Platforms collect."),advertising:T("21%","Taxable."),data:T("21%","Taxable."),education:E("Generally exempt."),consulting:T("21%","Taxable."),clothing:T("21%","Standard IVA."),food_grocery:E("Generally exempt."),food_prepared:T("21%","Taxable."),tpp:T("21%",TPP)},
+  "cl":{name:"Chile",currency:"CLP",taxName:"IVA",threshold:"CLP threshold",sources:"SII, Tax Reform 2020",saas:T("19%","19% IVA."),streaming:T("19%","Taxable."),ebooks:T("19%","Taxable."),games:T("19%","Taxable."),cloud:T("19%","Taxable."),marketplace:T("19%","Operators collect."),advertising:T("19%","Taxable."),data:T("19%","Taxable."),education:E("Generally exempt."),consulting:T("19%","Taxable."),clothing:T("19%","Standard IVA."),food_grocery:E("Exempt."),food_prepared:T("19%","Taxable."),tpp:T("19%",TPP)},
+  "co":{name:"Colombia",currency:"COP",taxName:"IVA",threshold:"Varies",sources:"DIAN guidance",saas:T("19%","19% IVA."),streaming:T("19%","Taxable."),ebooks:E("Generally exempt."),games:T("19%","Taxable."),cloud:T("19%","Taxable."),marketplace:T("19%","Operators collect."),advertising:T("19%","Taxable."),data:T("19%","Taxable."),education:E("Exempt."),consulting:T("19%","Taxable."),clothing:E("Generally exempt."),food_grocery:E("Exempt."),food_prepared:T("19%","Taxable."),tpp:T("19%",TPP)},
+  "pe":{name:"Peru",currency:"PEN",taxName:"IGV",threshold:"Varies",sources:"SUNAT guidance",saas:T("18%","18% IGV."),streaming:T("18%","Taxable."),ebooks:T("18%","Taxable."),games:T("18%","Taxable."),cloud:T("18%","Taxable."),marketplace:T("18%","Operators collect."),advertising:T("18%","Taxable."),data:T("18%","Taxable."),education:E("Generally exempt."),consulting:T("18%","Taxable."),clothing:T("18%","Standard IGV."),food_grocery:E("Generally exempt."),food_prepared:T("18%","Taxable."),tpp:T("18%",TPP)},
+  "au":{name:"Australia",currency:"A$",taxName:"GST",threshold:"A$75,000 annual sales",sources:"GST Act 1999, ATO guidance",saas:T("10%","10% GST."),streaming:T("10%","Taxable."),ebooks:T("10%","Taxable (unlike physical books)."),games:T("10%","Taxable."),cloud:T("10%","Taxable."),marketplace:T("10%","Electronic distribution platforms collect."),advertising:T("10%","Taxable."),data:T("10%","Taxable."),education:E("Many educational services GST-free."),consulting:T("10%","Taxable."),clothing:T("10%","Taxable (children's exempt)."),food_grocery:E("Basic food GST-free."),food_prepared:T("10%","Taxable."),tpp:T("10%",TPP)},
+  "nz":{name:"New Zealand",currency:"NZ$",taxName:"GST",threshold:"NZ$60,000",sources:"NZ GST Act 1985",saas:T("15%","15% GST."),streaming:T("15%","Taxable."),ebooks:T("15%","Taxable."),games:T("15%","Taxable."),cloud:T("15%","Taxable."),marketplace:T("15%","Operators collect."),advertising:T("15%","Taxable."),data:T("15%","Taxable."),education:E("Generally exempt."),consulting:T("15%","Taxable."),clothing:T("15%","Standard GST."),food_grocery:E("Basic food zero-rated."),food_prepared:T("15%","Taxable."),tpp:T("15%",TPP)},
+  "sg":{name:"Singapore",currency:"S$",taxName:"GST",threshold:"S$1M global + S$100K to SG",sources:"GST Act, IRAS e-Tax Guide",saas:T("9%","9% GST."),streaming:T("9%","Taxable."),ebooks:T("9%","Taxable."),games:T("9%","Taxable."),cloud:T("9%","Taxable."),marketplace:T("9%","Digital marketplace operators collect."),advertising:T("9%","Taxable."),data:T("9%","Taxable."),education:E("Generally GST-exempt."),consulting:T("9%","Taxable."),clothing:T("9%","Standard GST."),food_grocery:E("May be zero-rated."),food_prepared:T("9%","Taxable."),tpp:T("9%",TPP)},
+  "jp":{name:"Japan",currency:"¥",taxName:"Consumption Tax (JCT)",threshold:"¥10M annual sales",sources:"Consumption Tax Act, NTA",saas:T("10%","10% JCT."),streaming:T("10%","Taxable."),ebooks:T("10%","Taxable."),games:T("10%","Taxable."),cloud:T("10%","Taxable."),marketplace:T("10%","Operators collect."),advertising:T("10%","Taxable."),data:T("10%","Taxable."),education:E("Generally exempt."),consulting:T("10%","Taxable."),clothing:T("10%","Standard JCT."),food_grocery:T("8%","Reduced 8%."),food_prepared:T("10%","Full 10%."),tpp:T("10%",TPP)},
+  "kr":{name:"South Korea",currency:"KRW",taxName:"VAT",threshold:"KRW 100M in electronic services",sources:"Korean VAT Act, NTS",saas:T("10%","10% VAT."),streaming:T("10%","Taxable."),ebooks:T("10%","Taxable."),games:T("10%","Taxable."),cloud:T("10%","Taxable."),marketplace:T("10%","Operators collect."),advertising:T("10%","Taxable."),data:T("10%","Taxable."),education:E("Generally exempt."),consulting:T("10%","Taxable."),clothing:T("10%","Standard VAT."),food_grocery:E("Generally zero-rated."),food_prepared:T("10%","Taxable."),tpp:T("10%",TPP)},
+  "in":{name:"India",currency:"₹",taxName:"GST + Equalization Levy",threshold:"₹20L general / ₹10L special",sources:"CGST Act 2017, Finance Act 2016",saas:T("18% GST","18% GST + 2% EL for non-Indian providers."),streaming:T("18% GST","Taxable."),ebooks:T("5–12% GST","5% or 12% depending on classification."),games:T("28% GST","28% (increased Oct 2023)."),cloud:T("18% GST","18% GST."),marketplace:T("18%","E-commerce operators deduct 1% TCS."),advertising:T("18% + 6% EL","18% GST + 6% EL for non-residents."),data:T("18% GST","Taxable at 18%."),education:E("Generally exempt."),consulting:T("18% GST","Taxable."),clothing:T("5–12% GST","Up to ₹1000 at 5%; above at 12%."),food_grocery:T("0–5% GST","Essential at 0% or 5%."),food_prepared:T("5–18% GST","5% non-AC; higher for others."),tpp:T("18% GST",TPP)},
+  "cn":{name:"China",currency:"CNY",taxName:"VAT",threshold:"CNY threshold varies",sources:"PRC VAT Law, SAT",saas:T("6%","6% VAT."),streaming:T("6%","Taxable."),ebooks:T("9%","9% VAT."),games:T("6%","Taxable."),cloud:T("6%","Taxable."),marketplace:T("6%","Operators collect."),advertising:T("6%","Taxable."),data:T("6%","Taxable."),education:E("Generally exempt."),consulting:T("6%","Taxable."),clothing:T("13%","Standard 13% VAT."),food_grocery:T("9%","9% VAT."),food_prepared:T("6–9%","Varies."),tpp:T("13%",TPP)},
+  "th":{name:"Thailand",currency:"THB",taxName:"VAT",threshold:"THB 1.8M annual",sources:"Thai Revenue Code",saas:T("7%","7% VAT."),streaming:T("7%","Taxable."),ebooks:T("7%","Taxable."),games:T("7%","Taxable."),cloud:T("7%","Taxable."),marketplace:T("7%","Operators collect."),advertising:T("7%","Taxable."),data:T("7%","Taxable."),education:E("Generally exempt."),consulting:T("7%","Taxable."),clothing:T("7%","Standard VAT."),food_grocery:E("Generally exempt."),food_prepared:T("7%","Taxable."),tpp:T("7%",TPP)},
+  "ph":{name:"Philippines",currency:"PHP",taxName:"VAT",threshold:"PHP 3M annual",sources:"NIRC, BIR RMC",saas:T("12%","12% VAT since 2024."),streaming:T("12%","Taxable."),ebooks:T("12%","Taxable."),games:T("12%","Taxable."),cloud:T("12%","Taxable."),marketplace:T("12%","Operators collect."),advertising:T("12%","Taxable."),data:T("12%","Taxable."),education:E("Generally exempt."),consulting:T("12%","Taxable."),clothing:T("12%","Standard VAT."),food_grocery:E("Generally exempt."),food_prepared:T("12%","Taxable."),tpp:T("12%",TPP)},
+  "my":{name:"Malaysia",currency:"MYR",taxName:"SST / Service Tax",threshold:"MYR 500,000 annual",sources:"Sales Tax Act 2018",saas:T("8%","8% service tax since 2024."),streaming:T("8%","Taxable."),ebooks:T("8%","Taxable."),games:T("8%","Taxable."),cloud:T("8%","Taxable."),marketplace:T("8%","Operators collect."),advertising:T("8%","Taxable."),data:T("8%","Taxable."),education:E("Generally exempt."),consulting:T("8%","Taxable."),clothing:T("10%","10% sales tax."),food_grocery:E("Generally exempt."),food_prepared:T("8%","Taxable."),tpp:T("10%",TPP)},
+  "id":{name:"Indonesia",currency:"IDR",taxName:"VAT (PPN)",threshold:"IDR 4.8B annual",sources:"Indonesian Tax Law No. 42/2009",saas:T("11%","11% PPN."),streaming:T("11%","Taxable."),ebooks:T("0%","May be zero-rated."),games:T("11%","Taxable."),cloud:T("11%","Taxable."),marketplace:T("11%","Operators collect."),advertising:T("11%","Taxable."),data:T("11%","Taxable."),education:E("Generally exempt."),consulting:T("11%","Taxable."),clothing:T("11%","Standard PPN."),food_grocery:E("Generally exempt."),food_prepared:T("11%","Taxable."),tpp:T("11%",TPP)},
+  "no":{name:"Norway",currency:"NOK",taxName:"VAT (MVA)",threshold:"NOK 50,000 annual",sources:"Norwegian Tax Admin, VOEC",saas:T("25%","25% VAT via VOEC."),streaming:T("25%","Taxable."),ebooks:T("0%","Zero-rated."),games:T("25%","Taxable."),cloud:T("25%","Taxable."),marketplace:T("25%","Operators collect."),advertising:T("25%","Taxable."),data:T("25%","Taxable."),education:E("Generally exempt."),consulting:T("25%","Taxable."),clothing:T("25%","Standard VAT."),food_grocery:T("15%","Reduced 15%."),food_prepared:T("25%","Full 25%."),tpp:T("25%",TPP)},
+  "ch":{name:"Switzerland",currency:"CHF",taxName:"VAT (MWST)",threshold:"CHF 100,000 global revenue",sources:"Swiss VAT Act (MWSTG)",saas:T("8.1%","8.1% VAT."),streaming:T("8.1%","Taxable."),ebooks:T("2.6%","Reduced 2.6%."),games:T("8.1%","Taxable."),cloud:T("8.1%","Taxable."),marketplace:T("8.1%","Operators collect."),advertising:T("8.1%","Taxable."),data:T("8.1%","Taxable."),education:E("Generally exempt."),consulting:T("8.1%","Taxable."),clothing:T("8.1%","Standard VAT."),food_grocery:T("2.6%","Reduced 2.6%."),food_prepared:T("8.1%","Full VAT."),tpp:T("8.1%",TPP)},
+  "za":{name:"South Africa",currency:"ZAR",taxName:"VAT",threshold:"ZAR 1M annual",sources:"VAT Act 89/1991, SARS",saas:T("15%","15% VAT."),streaming:T("15%","Taxable."),ebooks:T("0%","Zero-rated."),games:T("15%","Taxable."),cloud:T("15%","Taxable."),marketplace:T("15%","Operators collect."),advertising:T("15%","Taxable."),data:T("15%","Taxable."),education:E("Generally exempt."),consulting:T("15%","Taxable."),clothing:T("15%","Standard VAT."),food_grocery:E("Basic food zero-rated."),food_prepared:T("15%","Taxable."),tpp:T("15%",TPP)},
+  "ng":{name:"Nigeria",currency:"NGN",taxName:"VAT",threshold:"NGN 25M annual",sources:"Finance Act 2019, FIRS",saas:T("7.5%","7.5% VAT."),streaming:T("7.5%","Taxable."),ebooks:E("May be exempt."),games:T("7.5%","Taxable."),cloud:T("7.5%","Taxable."),marketplace:T("7.5%","Operators collect."),advertising:T("7.5%","Taxable."),data:T("7.5%","Taxable."),education:E("Generally exempt."),consulting:T("7.5%","Taxable."),clothing:T("7.5%","Standard VAT."),food_grocery:E("Basic food exempt."),food_prepared:T("7.5%","Taxable."),tpp:T("7.5%",TPP)},
+  "ke":{name:"Kenya",currency:"KES",taxName:"VAT",threshold:"KES 5M annual",sources:"Kenya VAT Act 2013, KRA",saas:T("16%","16% VAT."),streaming:T("16%","Taxable."),ebooks:E("May be zero-rated."),games:T("16%","Taxable."),cloud:T("16%","Taxable."),marketplace:T("16%","Operators collect."),advertising:T("16%","Taxable."),data:T("16%","Taxable."),education:E("Generally exempt."),consulting:T("16%","Taxable."),clothing:T("16%","Standard VAT."),food_grocery:E("Basic food zero-rated."),food_prepared:T("16%","Taxable."),tpp:T("16%",TPP)},
+  "ae":{name:"UAE",currency:"AED",taxName:"VAT",threshold:"AED 375,000 mandatory",sources:"UAE VAT Law Decree No. 8/2017",saas:T("5%","5% VAT."),streaming:T("5%","Taxable."),ebooks:T("5%","Taxable."),games:T("5%","Taxable."),cloud:T("5%","Taxable."),marketplace:T("5%","Operators collect."),advertising:T("5%","Taxable."),data:T("5%","Taxable."),education:E("Generally zero-rated or exempt."),consulting:T("5%","Taxable."),clothing:T("5%","Standard 5% VAT."),food_grocery:E("Basic food zero-rated."),food_prepared:T("5%","Taxable."),tpp:T("5%",TPP)},
+  "sa":{name:"Saudi Arabia",currency:"SAR",taxName:"VAT",threshold:"SAR 375,000 mandatory",sources:"KSA VAT Law, ZATCA",saas:T("15%","15% VAT."),streaming:T("15%","Taxable."),ebooks:T("15%","Taxable."),games:T("15%","Taxable."),cloud:T("15%","Taxable."),marketplace:T("15%","Operators collect."),advertising:T("15%","Taxable."),data:T("15%","Taxable."),education:E("Generally zero-rated."),consulting:T("15%","Taxable."),clothing:T("15%","Standard 15%."),food_grocery:E("Basic food zero-rated."),food_prepared:T("15%","Taxable."),tpp:T("15%",TPP)},
+  "il":{name:"Israel",currency:"ILS",taxName:"VAT",threshold:"ILS threshold varies",sources:"Israeli VAT Law 5735-1975, ITA",saas:T("17%","17% VAT."),streaming:T("17%","Taxable."),ebooks:T("17%","Taxable."),games:T("17%","Taxable."),cloud:T("17%","Taxable."),marketplace:T("17%","Operators collect."),advertising:T("17%","Taxable."),data:T("17%","Taxable."),education:E("Generally exempt."),consulting:T("17%","Taxable."),clothing:T("17%","Standard VAT."),food_grocery:T("0%","Basic food zero-rated."),food_prepared:T("17%","Taxable."),tpp:T("17%",TPP)},
+  "tr":{name:"Turkey",currency:"TRY",taxName:"VAT (KDV)",threshold:"TRY threshold varies",sources:"Turkish VAT Law No. 3065",saas:T("20%","20% KDV."),streaming:T("20%","Taxable."),ebooks:T("10%","Reduced 10%."),games:T("20%","Taxable."),cloud:T("20%","Taxable."),marketplace:T("20%","Operators collect."),advertising:T("20%","Taxable."),data:T("20%","Taxable."),education:E("Generally exempt."),consulting:T("20%","Taxable."),clothing:T("20%","Standard 20%."),food_grocery:T("1–10%","Reduced rates."),food_prepared:T("20%","Full 20%."),tpp:T("20%",TPP)},
+  "ru":{name:"Russia",currency:"RUB",taxName:"VAT (НДС)",threshold:"No threshold for digital",sources:"Russian Tax Code Ch. 21, 244-FZ",saas:T("20%","20% VAT ('Google Tax')."),streaming:T("20%","Taxable."),ebooks:T("10%","Reduced 10%."),games:T("20%","Taxable."),cloud:T("20%","Taxable."),marketplace:T("20%","Operators collect."),advertising:T("20%","Taxable."),data:T("20%","Taxable."),education:E("Generally exempt."),consulting:T("20%","Taxable."),clothing:T("20%","Standard 20%."),food_grocery:T("10%","Reduced 10%."),food_prepared:T("20%","Full 20%."),tpp:T("20%",TPP)}
+};
+
+const ALL_DATA={...US,...INTL};
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let activeRegion='us', selectedCat='', selectedSvc='', selectedCatLabel='', selectedSubLabel='';
+
+// ── CATEGORY SELECTION ───────────────────────────────────────────────────────
+function selectCat(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedCat = btn.dataset.cat;
+  selectedSvc = '';
+  selectedCatLabel = CATEGORIES[selectedCat].label;
+  selectedSubLabel = '';
+
+  // Hide crumb, clear result
+  document.getElementById('selectionCrumb').classList.remove('visible');
+  document.getElementById('result').style.display='none';
+
+  renderSubcats(selectedCat);
+}
+
+function renderSubcats(cat) {
+  const catDef = CATEGORIES[cat];
+  const panel = document.getElementById('subcatPanel');
+  const grid  = document.getElementById('subcatGrid');
+
+  document.getElementById('subcatHeaderIcon').textContent = catDef.icon;
+  document.getElementById('subcatHeaderLabel').textContent = catDef.label;
+
+  grid.innerHTML = catDef.subs.map((s,i) =>
+    `<button class="sub-btn" data-val="${s.val}" data-label="${s.label}" data-idx="${i}" onclick="selectSub(this)">
+      <span class="sub-icon">${s.icon}</span>
+      <span class="sub-label">${s.label}</span>
+      <span class="sub-desc">${s.desc}</span>
+    </button>`
+  ).join('');
+
+  panel.classList.add('visible');
+}
+
+function selectSub(btn) {
+  document.querySelectorAll('.sub-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedSvc = btn.dataset.val;
+  selectedSubLabel = btn.dataset.label;
+
+  const crumb = document.getElementById('selectionCrumb');
+  document.getElementById('crumbCat').textContent = selectedCatLabel;
+  document.getElementById('crumbSub').textContent = selectedSubLabel;
+  crumb.classList.add('visible');
+}
+
+function resetSelection() {
+  selectedCat=''; selectedSvc=''; selectedCatLabel=''; selectedSubLabel='';
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sub-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('subcatPanel').classList.remove('visible');
+  document.getElementById('selectionCrumb').classList.remove('visible');
+  document.getElementById('result').style.display='none';
+}
+
+// ── REGION TABS ──────────────────────────────────────────────────────────────
+function switchRegion(r,el) {
+  activeRegion=r;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.region-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+r).classList.add('active');
+}
+
+function getJurisdiction() {
+  const sel=document.getElementById('jur-'+activeRegion);
+  return sel?sel.value:'';
+}
+
+// ── ANALYZE ──────────────────────────────────────────────────────────────────
+function analyze() {
+  const svc=selectedSvc, jur=getJurisdiction();
+  const cust=document.getElementById('customerType').value;
+  const rev=parseFloat(document.getElementById('revenue').value)||0;
+
+  if (!svc) { alert('Please select a product/service category and subcategory.'); return; }
+  if (!jur) { alert('Please select a customer location.'); return; }
+
+  const jData=ALL_DATA[jur];
+  if (!jData) { alert('Data not available for this jurisdiction.'); return; }
+  const sData=jData[svc];
+  if (!sData) { alert('Data not available for this combination.'); return; }
+
+  const resultEl=document.getElementById('result');
+  resultEl.style.display='none';
+  void resultEl.offsetWidth;
+  resultEl.style.display='block';
+
+  const statusLabels={taxable:'⚠️ Taxable',exempt:'✅ Exempt',partial:'🔶 Partial',varies:'❓ Varies'};
+  const badge=document.getElementById('statusBadge');
+  badge.textContent=statusLabels[sData.status]||sData.status;
+  badge.className='badge '+sData.status;
+
+  document.getElementById('rateVal').textContent=sData.rate;
+  document.getElementById('taxNameVal').textContent=jData.taxName;
+  const thresh=jData.threshold;
+  document.getElementById('regThreshVal').textContent=thresh.length>18?thresh.substring(0,18)+'…':thresh;
+
+  let nexus='—';
+  if (jur.startsWith('us-')) {
+    const m=jData.threshold.match(/\$([\d,]+)/);
+    if (m&&rev>0) { const t=parseInt(m[1].replace(/,/g,'')); nexus=rev>=t?'✅ Yes':'❌ Not yet'; }
+    else nexus=rev===0?'Enter revenue':'—';
+  } else { nexus=rev>0?'Review threshold':'Enter revenue'; }
+  document.getElementById('nexusVal').textContent=nexus;
+
+  const rules=[];
+  rules.push({icon:'📌',title:`${selectedCatLabel} › ${selectedSubLabel}`,detail:sData.notes});
+  if (cust==='b2b'&&!jur.startsWith('us-')) rules.push({icon:'🔄',title:'B2B Reverse Charge / Self-Assessment',detail:'In most non-US jurisdictions, B2B cross-border supplies use the reverse charge mechanism — the customer self-accounts for VAT/GST. You may not need to register if all customers are registered businesses.'});
+  if (cust==='b2c') rules.push({icon:'🌍',title:'B2C Registration Requirement',detail:`For B2C sales, you typically must register for ${jData.taxName} in ${jData.name} once you exceed the threshold: ${jData.threshold}.`});
+  if ((jur.startsWith('eu-')||jur==='uk')&&svc!=='consulting') rules.push({icon:'🏦',title:'VAT One-Stop Shop (OSS)',detail:'EU sellers can use the OSS scheme to register once and report all EU VAT centrally. Non-EU sellers use the Non-Union OSS.'});
+  if (svc==='food_grocery') rules.push({icon:'🛒',title:'Grocery Food Note',detail:'Rules for unprepared/grocery food vary significantly. Many jurisdictions exempt staple foods but definitions differ. Always verify with a local tax advisor.'});
+  if (svc==='clothing') rules.push({icon:'👗',title:'Clothing Note',detail:'Several jurisdictions (NY, PA, MN, NJ, VT, MA) have partial or full exemptions for clothing — often with per-item price thresholds.'});
+  if (rev>0&&sData.status==='taxable') {
+    const rc=parseFloat(sData.rate.replace('%','').split('–')[0].replace(/[~<>a-zA-Z /]/g,''));
+    if (!isNaN(rc)) {
+      const est=(rev*rc/100).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+      rules.push({icon:'💰',title:'Estimated Annual Tax Exposure',detail:`Based on $${rev.toLocaleString()} revenue and ${sData.rate} rate, estimated exposure ≈ ${est}. Consult a qualified tax professional.`});
+    }
+  }
+  rules.push({icon:'⚖️',title:'Legal Disclaimer',detail:'This tool provides general guidance only — not legal or tax advice. Tax laws change frequently. Always consult a qualified professional.'});
+
+  document.getElementById('ruleList').innerHTML=rules.map(r=>
+    `<div class="rule"><span class="icon">${r.icon}</span><div class="text"><strong>${r.title}</strong><span>${r.detail}</span></div></div>`
+  ).join('');
+  document.getElementById('sourcesText').innerHTML=`<strong>📚 Sources:</strong> ${jData.sources}`;
+  resultEl.scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
